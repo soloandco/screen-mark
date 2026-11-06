@@ -31,6 +31,8 @@ export const messages = {
   '파일 저장': ['Save image', '画像を保存', 'Guardar imagen'],
   '표시한 화면을 PNG 파일로 저장': ['Save the annotated image as PNG', '注釈付き画像をPNGで保存', 'Guardar la imagen anotada como PNG'],
   '클립보드 복사': ['Copy image', '画像をコピー', 'Copiar imagen'],
+  '복사 중…': ['Copying…', 'コピー中…', 'Copiando…'],
+  '복사됨': ['Copied', 'コピー済み', 'Copiada'],
   '표시한 화면을 클립보드로 복사 (Ctrl+C)': ['Copy the annotated image (Ctrl+C)', '注釈付き画像をコピー (Ctrl+C)', 'Copiar la imagen anotada (Ctrl+C)'],
   '편집 도구': ['Editing tools', '編集ツール', 'Herramientas de edición'],
   '표시 도구': ['MARK TOOLS', '注釈ツール', 'HERRAMIENTAS'],

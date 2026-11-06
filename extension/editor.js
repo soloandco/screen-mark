@@ -26,6 +26,7 @@ let copyPromise = null;
 let copyDirty = false;
 let copyTimer = null;
 let copyPendingSince = 0;
+let edits = 0;
 const redraw = createFrameDraw(draw);
 const png = createPngCache(() => exportPng(image, history.current));
 let currentStatus = { message: '이미지는 외부로 전송되지 않음', error: false, params: {} };
@@ -39,6 +40,13 @@ function renderStatus() {
   $('#status').className = error || conflict ? 'error' : '';
 }
 function status(message, error = false, params = {}) { currentStatus = { message, error, params }; renderStatus(); }
+
+// The button shows whether the clipboard holds the current image, so it only asks for a click when it does not.
+const copyLabels = { ready: '클립보드 복사', copying: '복사 중…', copied: '복사됨' };
+function setCopyState(state) {
+  $('#copy').dataset.state = state;
+  $('#copy-label').dataset.i18n = copyLabels[state]; $('#copy-label').textContent = t(copyLabels[state]);
+}
 
 function currentCrop() { return history.current.crop || { x: 0, y: 0, width: image.width, height: image.height }; }
 
@@ -248,7 +256,7 @@ async function displayCapture(record) {
   try { capturePlan(bitmap.width, bitmap.height, bitmap.height); }
   catch (error) { bitmap.close(); throw error; }
   png.invalidate();
-  clearTimeout(copyTimer); copyDirty = false;
+  clearTimeout(copyTimer); copyDirty = false; setCopyState('ready');
   image?.close(); image = bitmap;
   capture = record;
   saveSession = { id: record.id, revision: record.revision || 0, conflict: null };
@@ -324,32 +332,35 @@ function copyImage(source = png.get, automatic = false) {
   if (!image) return;
   if (copyPromise) return copyPromise;
   clearTimeout(copyTimer); copyDirty = false;
-  const copied = capture;
+  const copied = capture, edit = edits;
   const failure = automatic ? '자동으로 복사하지 못함. 클립보드 복사 또는 Ctrl+C를 이용해 주세요. ({error})' : '복사하지 못함. 파일 저장을 이용해 주세요. ({error})';
-  $('#copy').disabled = true;
+  $('#copy').disabled = true; setCopyState('copying');
   if (!automatic) status('클립보드에 복사 중…');
   try {
     // Start the write synchronously in the click/shortcut handler to preserve user activation.
     copyPromise = navigator.clipboard.write([new ClipboardItem({ 'image/png': source() })]).then(() => {
+      if (copied === capture && edit === edits) setCopyState('copied');
       // Only the newest state may say "copied", and a background copy must not hide a save problem.
       if (!copyDirty && copied === capture && !(automatic && saveFailed)) status('이미지가 클립보드에 복사됨. AI 입력창에 Ctrl+V로 붙여 넣으세요.');
     }).catch(error => {
-      if (automatic && !document.hasFocus()) markCopyPending();
-      else if (!automatic || !saveFailed) status(failure, true, { error: error.message });
+      if (automatic && !document.hasFocus()) { markCopyPending(); return; }
+      if (copied === capture && edit === edits) setCopyState('ready');
+      if (!automatic || !saveFailed) status(failure, true, { error: error.message });
     }).finally(() => { copyPromise = null; $('#copy').disabled = false; });
     return copyPromise;
   } catch (error) {
-    $('#copy').disabled = false;
+    $('#copy').disabled = false; setCopyState('ready');
     status(failure, true, { error: error.message });
   }
 }
 $('#copy').addEventListener('click', () => copyImage());
 
-function markCopyPending() { copyDirty = true; copyPendingSince = Date.now(); }
+function markCopyPending() { copyDirty = true; copyPendingSince = Date.now(); setCopyState('copying'); }
 
 // A short pause lets a burst of marks encode one PNG instead of one per mark.
 function scheduleAutoCopy() {
-  if (!autoCopyEnabled()) return;
+  edits++;
+  if (!autoCopyEnabled()) { setCopyState('ready'); return; }
   markCopyPending();
   clearTimeout(copyTimer);
   copyTimer = setTimeout(flushAutoCopy, 300);
@@ -358,11 +369,11 @@ function scheduleAutoCopy() {
 // Chrome only lets a focused page write, so an unfocused copy waits for the focus event below.
 function flushAutoCopy() {
   if (!copyDirty || !image || !document.hasFocus()) return;
-  if (!autoCopyEnabled()) { copyDirty = false; return; }
+  if (!autoCopyEnabled()) { copyDirty = false; setCopyState('ready'); return; }
   if (copyPromise) { copyPromise.then(flushAutoCopy); return; }
   // After a longer absence the clipboard may hold something newer the user copied elsewhere.
   if (Date.now() - copyPendingSince > 10000) {
-    copyDirty = false;
+    copyDirty = false; setCopyState('ready');
     if (!saveFailed) status('다른 창에 있는 동안 복사하지 않음. 클립보드 복사 또는 Ctrl+C를 이용해 주세요.');
     return;
   }

@@ -195,6 +195,8 @@ try {
     const editor = await captureVisible();
     await editor.locator('#status').filter({ hasText: '클립보드에 복사됨' }).waitFor();
     assert.equal(await editor.locator('#copy').isEnabled(), true);
+    assert.equal(await editor.locator('#copy').getAttribute('data-state'), 'copied');
+    assert.equal(await editor.locator('#copy-label').textContent(), '복사됨');
     const expected = await editor.locator('#dimensions').textContent();
     assert.notEqual(expected, '800 × 600 px');
     assert.equal(await clipboardDimensions(), expected);
@@ -274,8 +276,10 @@ try {
     await page.evaluate(() => window.gates[0]());
     await page.waitForFunction(() => window.gates.length === 2);
     assert.equal(await page.locator('#status').filter({ hasText: '클립보드에 복사됨' }).count(), 0);
+    assert.equal((await page.locator('#copy').getAttribute('data-state')), 'copying');
     await page.evaluate(() => window.gates[1]());
     await page.locator('#status').filter({ hasText: '클립보드에 복사됨' }).waitFor();
+    assert.equal((await page.locator('#copy').getAttribute('data-state')), 'copied');
     assert.deepEqual(await clipboardPixel(200, 300), red);
     await page.close();
   });
@@ -293,6 +297,7 @@ try {
     await drag(page, { x: 100, y: 300 }, { x: 300, y: 450 });
     await page.evaluate(() => { const now = Date.now; Date.now = () => now() + 11000; delete document.hasFocus; window.dispatchEvent(new Event('focus')); });
     await page.locator('#status').filter({ hasText: '다른 창에 있는 동안' }).waitFor();
+    assert.equal((await page.locator('#copy').getAttribute('data-state')), 'ready');
     await page.waitForTimeout(300);
     assert.equal(await page.evaluate(() => window.writes), 0);
     await page.close();
@@ -304,6 +309,11 @@ try {
     await page.evaluate(() => { localStorage.setItem('screen-mark.auto-copy', 'false'); delete document.hasFocus; window.dispatchEvent(new Event('focus')); });
     await page.waitForTimeout(300);
     assert.equal(await page.evaluate(() => window.writes), 0);
+    assert.equal((await page.locator('#copy').getAttribute('data-state')), 'ready');
+    await page.locator('#copy').click(); await page.locator('#status').filter({ hasText: '클립보드에 복사됨' }).waitFor();
+    assert.equal((await page.locator('#copy').getAttribute('data-state')), 'copied');
+    await drag(page, { x: 100, y: 50 }, { x: 300, y: 150 });
+    assert.equal((await page.locator('#copy').getAttribute('data-state')), 'ready');
     await page.evaluate(() => localStorage.removeItem('screen-mark.auto-copy'));
     await page.close();
   });
