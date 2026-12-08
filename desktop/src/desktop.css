@@ -1,0 +1,17 @@
+/* Desktop-only additions: layout for the capture buttons injected into the
+   reused editor.html. Everything else comes from the shared editor.css. */
+.capture-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+.cap-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.topbar .cap-btn {
+  white-space: nowrap;
+}

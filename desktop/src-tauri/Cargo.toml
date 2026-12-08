@@ -1,0 +1,28 @@
+[package]
+name = "screen-mark-desktop"
+version = "1.3.0"
+description = "Screen Mark desktop app (Tauri + WebView2)"
+authors = ["soloandco"]
+edition = "2021"
+rust-version = "1.77"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+image = "0.25"
+base64 = "0.22"
+arboard = "3"
+rfd = "0.15"
+xcap = "0.0.14"
+
+[profile.release]
+# Keep the binary small and the resident memory modest (a core goal of this app).
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

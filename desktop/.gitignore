@@ -1,0 +1,8 @@
+# Generated frontend bundle (assembled from ../extension + src/ by scripts/sync-frontend.mjs)
+/dist/
+# Rust build output
+/src-tauri/target/
+# Generated bundler icons (produced by `cargo tauri icon`)
+/src-tauri/icons/
+# Generated ACL/permission schemas (produced by tauri-build)
+/src-tauri/gen/
